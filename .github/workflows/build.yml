@@ -13,6 +13,12 @@ jobs:
           mkdir -p work
           unzip -oq "$(ls *.zip | head -n 1)" -d work
           find work -name "settings.gradle*" | head
+      - name: Fix project files
+        run: |
+          find work -name "build.gradle.kts" -exec sed -i 's/libs.androidx.ui.tooling-preview/libs.androidx.ui.tooling.preview/' {} +
+          ROOT="$(dirname "$(find work -name 'settings.gradle*' | head -n 1)")"
+          printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8\n' > "$ROOT/gradle.properties"
+          cat "$ROOT/gradle.properties"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
