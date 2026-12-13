@@ -9,8 +9,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip project
         run: |
-          unzip -oq CAMRY_Android_Project_v0_1.zip
-          ls CAMRY_Android
+          ls
+          mkdir -p work
+          unzip -oq "$(ls *.zip | head -n 1)" -d work
+          find work -name "settings.gradle*" | head
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,9 +21,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK
-        working-directory: CAMRY_Android
-        run: gradle assembleDebug --no-daemon
+        run: |
+          cd "$(dirname "$(find work -name 'settings.gradle*' | head -n 1)")"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CAMRY-apk
-          path: CAMRY_Android/app/build/outputs/apk/debug/app-debug.apk
+          path: work/**/app/build/outputs/apk/debug/*.apk
