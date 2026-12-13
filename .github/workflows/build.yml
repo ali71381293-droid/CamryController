@@ -1,54 +1,27 @@
-
-name: Build CAMRY APK
-
+name: Build APK
 on:
+  push:
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          unzip -oq CAMRY_Android_Project_v0_1.zip
+          ls CAMRY_Android
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
-            exit 1
-          fi
-          chmod +x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Extract CAMRY
-        run: unzip -q CamryController.zip -d source
-
-      - name: Fix Compose Preview dependency
-        working-directory: source/CamryController
-        run: |
-          sed -i 's|implementation(libs.androidx.ui.tooling-preview)|implementation("androidx.compose.ui:ui-tooling-preview")|' app/build.gradle.kts
-
-      - name: Build APK
-        working-directory: source/CamryController
-        run: gradle --no-daemon :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Build debug APK
+        working-directory: CAMRY_Android
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          name: CAMRY-APK
-          path: source/CamryController/app/build/outputs/apk/debug/app-debug.apk
+          name: CAMRY-apk
+          path: CAMRY_Android/app/build/outputs/apk/debug/app-debug.apk
